@@ -2,10 +2,12 @@ package com.example.DevRoutine.auth.service;
 
 import com.example.DevRoutine.auth.dto.AuthTokens;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
 import java.util.Date;
 
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class AuthTokensGenerator {
@@ -21,10 +23,11 @@ public class AuthTokensGenerator {
         Date accessTokenExpiredAt = new Date(now + ACCESS_TOKEN_EXPIRE_TIME);
         Date refreshTokenExpiredAt = new Date(now + REFRESH_TOKEN_EXPIRE_TIME);
 
-        //String subject = email.toString();
         String accessToken = jwtTokenProvider.accessTokenGenerate(uid, accessTokenExpiredAt);
         String refreshToken = jwtTokenProvider.refreshTokenGenerate(refreshTokenExpiredAt);
 
+        log.info("accessToken" + accessToken);
+        log.info("refreshToken" + refreshToken);
         return AuthTokens.of(accessToken, refreshToken, BEARER_TYPE, ACCESS_TOKEN_EXPIRE_TIME / 1000L);
     }
 }

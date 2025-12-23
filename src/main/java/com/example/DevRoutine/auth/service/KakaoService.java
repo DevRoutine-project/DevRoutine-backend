@@ -77,7 +77,7 @@ public class KakaoService {
             throw new RuntimeException("카카오 토큰 응답 파싱 실패");
         }
 
-        log.info("[KAKAO TOKEN SUCCESS] access_token={}", token.getAccessToken());
+//        log.info("[KAKAO TOKEN SUCCESS] access_token={}", token.getAccessToken());
 
         return token.getAccessToken();
     }
@@ -138,18 +138,24 @@ public class KakaoService {
         String kakaoEmail = userInfo.get("email").toString();
         String nickName = userInfo.get("nickname").toString();
 
-        User kakaoUser = userRepository.findByKakaoid(kakaoId).orElse(null);
+        User user = userRepository.findByKakaoid(kakaoId)
+                .orElseGet(() -> {
+                    User newUser = new User();
+                    newUser.setKakaoid(kakaoId);
+                    newUser.setEmail(kakaoEmail);
+                    newUser.setNickname(nickName);
+                    newUser.setLoginType("kakao");
+                    return userRepository.save(newUser); // 👉 딱 여기서만 save
+                });
 
-        if (kakaoUser == null) {    //회원가입
-            kakaoUser= new User();
-            kakaoUser.setNickname(nickName);
-            kakaoUser.setEmail(kakaoEmail);
-            kakaoUser.setLoginType("kakao");
-            userRepository.save(kakaoUser);
-        }
         //토큰 생성
-        AuthTokens token=authTokensGenerator.generate(kakaoId.toString());
-        return new KakaoLoginResponse(kakaoId,nickName,kakaoEmail,token);
-    }
+        AuthTokens tokens = authTokensGenerator.generate(user.getId().toString());
 
+        return new KakaoLoginResponse(
+                user.getId(),
+                user.getNickname(),
+                user.getEmail(),
+                tokens
+        );
+    }
 }
